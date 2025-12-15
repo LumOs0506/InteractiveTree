@@ -16,14 +16,22 @@ class Particle {
         this.color = color;
         this.baseColor = color;
         this.alternateColor = this.getAlternateColor(color);
-        this.size = 2;
+        this.size = 1.5 + Math.random() * 1.5;
+        this.twinkle = Math.random() * Math.PI * 2;
+        this.twinkleSpeed = 0.02 + Math.random() * 0.03;
         this.vx = 0;
         this.vy = 0;
         this.vz = 0;
     }
 
     getAlternateColor(color) {
-        const colors = ['#ff0000', '#00ff00', '#ffff00', '#ff69b4', '#00ffff', '#ffd700'];
+        const colors = [
+            'rgba(255, 220, 240, 0.8)',
+            'rgba(220, 255, 250, 0.8)',
+            'rgba(255, 250, 220, 0.8)',
+            'rgba(240, 220, 255, 0.8)',
+            'rgba(220, 245, 255, 0.8)'
+        ];
         let newColor;
         do {
             newColor = colors[Math.floor(Math.random() * colors.length)];
@@ -63,34 +71,60 @@ class Particle {
         const x2d = rx * scale + width / 2;
         const y2d = this.y * scale + height / 2;
         
-        // Size based on depth
-        const size = this.size * scale;
+        // Twinkle effect
+        this.twinkle += this.twinkleSpeed;
+        const twinkleFactor = (Math.sin(this.twinkle) + 1) * 0.5;
         
-        // Brightness based on depth
-        const brightness = Math.max(0.3, Math.min(1, (rz + 300) / 600));
+        // Size based on depth and twinkle
+        const size = this.size * scale * (0.7 + twinkleFactor * 0.6);
+        
+        // Brightness based on depth and twinkle
+        const depthBrightness = Math.max(0.3, Math.min(1, (rz + 300) / 600));
+        const brightness = depthBrightness * (0.5 + twinkleFactor * 0.5);
         
         // Color alternation
         const currentColor = colorAlternate > 0.5 ? this.alternateColor : this.baseColor;
         
         ctx.save();
         ctx.globalAlpha = brightness;
-        ctx.fillStyle = currentColor;
-        ctx.shadowBlur = 15 * scale;
+        
+        // Outer glow
+        const gradient = ctx.createRadialGradient(x2d, y2d, 0, x2d, y2d, size * 3);
+        gradient.addColorStop(0, currentColor);
+        gradient.addColorStop(0.5, currentColor.replace(/[\d.]+\)$/, '0.3)'));
+        gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(x2d, y2d, size * 3, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Core bright star
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + (brightness * 0.9) + ')';
+        ctx.shadowBlur = 20 * scale * twinkleFactor;
         ctx.shadowColor = currentColor;
         ctx.beginPath();
-        ctx.arc(x2d, y2d, size, 0, Math.PI * 2);
+        ctx.arc(x2d, y2d, size * 0.5, 0, Math.PI * 2);
         ctx.fill();
+        
         ctx.restore();
     }
 }
 
 // Generate tree shape particles
 const particles = [];
-const christmasColors = ['#ff0000', '#00ff00', '#ffff00', '#ff69b4', '#00ffff', '#ffd700'];
+const christmasColors = [
+    'rgba(255, 200, 220, 0.8)',
+    'rgba(200, 255, 240, 0.8)',
+    'rgba(255, 255, 200, 0.8)',
+    'rgba(230, 200, 255, 0.8)',
+    'rgba(200, 240, 255, 0.8)',
+    'rgba(255, 235, 200, 0.8)'
+];
 
 function createTreeParticles() {
-    const numLayers = 25;
-    const particlesPerLayer = 30;
+    const numLayers = 35;
+    const particlesPerLayer = 35;
     
     // Tree cone
     for (let i = 0; i < numLayers; i++) {
@@ -109,7 +143,7 @@ function createTreeParticles() {
     }
     
     // Ribbon spiral
-    const ribbonParticles = 150;
+    const ribbonParticles = 120;
     for (let i = 0; i < ribbonParticles; i++) {
         const t = i / ribbonParticles;
         const y = t * 400 - 200;
@@ -118,12 +152,12 @@ function createTreeParticles() {
         const x = Math.cos(angle) * radius;
         const z = Math.sin(angle) * radius;
         
-        const color = '#ffd700';
+        const color = 'rgba(255, 245, 200, 0.7)';
         particles.push(new Particle(x, y, z, x, y, z, color));
     }
     
     // Star on top
-    const starParticles = 30;
+    const starParticles = 25;
     for (let i = 0; i < starParticles; i++) {
         const angle = (i / starParticles) * Math.PI * 2;
         const r = Math.random() * 15;
@@ -131,7 +165,7 @@ function createTreeParticles() {
         const z = Math.sin(angle) * r;
         const y = -220 - Math.random() * 20;
         
-        const color = '#ffff00';
+        const color = 'rgba(255, 255, 230, 0.9)';
         particles.push(new Particle(x, y, z, x, y, z, color));
     }
 }
