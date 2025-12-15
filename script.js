@@ -5,6 +5,8 @@ let width = canvas.width = window.innerWidth;
 let height = canvas.height = window.innerHeight;
 
 // Particle system
+let particleDensity = 1.0;
+
 class Particle {
     constructor(x, y, z, originalX, originalY, originalZ, color, type = 'star') {
         this.x = x;
@@ -160,8 +162,8 @@ const accentColors = [
 ];
 
 function createTreeParticles() {
-    const numLayers = 35;
-    const particlesPerLayer = 50;
+    const numLayers = 45;
+    const particlesPerLayer = 65;
     
     // Tree with layered branches
     for (let i = 0; i < numLayers; i++) {
@@ -178,7 +180,7 @@ function createTreeParticles() {
         const layerPuff = (Math.random() - 0.3) * 0.4; // Some layers extend further
         const layerDensity = 0.7 + Math.random() * 0.6; // Random density per layer
         
-        for (let j = 0; j < numParticles * layerDensity; j++) {
+        for (let j = 0; j < numParticles * layerDensity * particleDensity; j++) {
             const angle = (j / numParticles) * Math.PI * 2 + Math.random() * 0.5; // More angle randomness
             
             // Create irregular, organic radius with branches extending outward
@@ -194,8 +196,8 @@ function createTreeParticles() {
             const x = Math.cos(angle) * r;
             const z = Math.sin(angle) * r;
             
-            // 10% accent color dots, 90% gold/silver stars
-            const isAccent = Math.random() < 0.1;
+            // 5% accent color dots, 95% gold/silver stars
+            const isAccent = Math.random() < 0.05;
             let color, type;
             if (isAccent) {
                 color = accentColors[Math.floor(Math.random() * accentColors.length)];
@@ -224,7 +226,7 @@ function createTreeParticles() {
                     const z = Math.sin(offsetAngle) * offsetRadius;
                     const yOffset = (Math.random() - 0.5) * 20;
                     
-                    const isAccent = Math.random() < 0.1;
+                    const isAccent = Math.random() < 0.05;
                     let color, type;
                     if (isAccent) {
                         color = accentColors[Math.floor(Math.random() * accentColors.length)];
@@ -275,6 +277,27 @@ console.log('Total particles:', particles.length);
 const particleCountEl = document.getElementById('particleCount');
 if (particleCountEl) {
     particleCountEl.textContent = `Particles: ${particles.length}`;
+}
+
+// Particle density slider
+const densitySlider = document.getElementById('densitySlider');
+const densityValue = document.getElementById('densityValue');
+
+if (densitySlider && densityValue) {
+    densitySlider.addEventListener('input', (e) => {
+        particleDensity = parseFloat(e.target.value);
+        densityValue.textContent = Math.round(particleDensity * 100) + '%';
+        
+        // Regenerate particles with new density
+        particles.length = 0;
+        createTreeParticles();
+        
+        // Update particle count
+        if (particleCountEl) {
+            particleCountEl.textContent = `Particles: ${particles.length}`;
+        }
+        console.log('Regenerated with', particles.length, 'particles');
+    });
 }
 
 // Log total particle count

@@ -40,3 +40,36 @@ body {
     pointer-events: none;
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
+
+.controls {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 15px 20px;
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 13px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+.controls label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.controls input[type="range"] {
+    width: 150px;
+    margin-right: 10px;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.controls span {
+    display: inline-block;
+    min-width: 45px;
+    text-align: right;
+    font-weight: 600;
+}
