@@ -6,7 +6,7 @@ let height = canvas.height = window.innerHeight;
 
 // Particle system
 class Particle {
-    constructor(x, y, z, originalX, originalY, originalZ, color) {
+    constructor(x, y, z, originalX, originalY, originalZ, color, type = 'star') {
         this.x = x;
         this.y = y;
         this.z = z;
@@ -15,8 +15,9 @@ class Particle {
         this.originalZ = originalZ;
         this.color = color;
         this.baseColor = color;
-        this.alternateColor = this.getAlternateColor(color);
-        this.size = 1.5 + Math.random() * 1.5;
+        this.alternateColor = this.getAlternateColor(color, type);
+        this.type = type;
+        this.size = type === 'star' ? (1.8 + Math.random() * 1.2) : (1.2 + Math.random() * 0.8);
         this.twinkle = Math.random() * Math.PI * 2;
         this.twinkleSpeed = 0.02 + Math.random() * 0.03;
         this.vx = 0;
@@ -24,19 +25,23 @@ class Particle {
         this.vz = 0;
     }
 
-    getAlternateColor(color) {
-        const colors = [
-            'rgba(255, 220, 240, 0.8)',
-            'rgba(220, 255, 250, 0.8)',
-            'rgba(255, 250, 220, 0.8)',
-            'rgba(240, 220, 255, 0.8)',
-            'rgba(220, 245, 255, 0.8)'
-        ];
-        let newColor;
-        do {
-            newColor = colors[Math.floor(Math.random() * colors.length)];
-        } while (newColor === color);
-        return newColor;
+    getAlternateColor(color, type) {
+        if (type === 'star') {
+            // Alternate between gold and silver
+            const allStarColors = [...goldColors, ...silverColors];
+            let newColor;
+            do {
+                newColor = allStarColors[Math.floor(Math.random() * allStarColors.length)];
+            } while (newColor === color);
+            return newColor;
+        } else {
+            // Accent colors alternate among themselves
+            let newColor;
+            do {
+                newColor = accentColors[Math.floor(Math.random() * accentColors.length)];
+            } while (newColor === color);
+            return newColor;
+        }
     }
 
     update(targetX, targetY, targetZ, meltFactor) {
@@ -76,11 +81,11 @@ class Particle {
         const twinkleFactor = (Math.sin(this.twinkle) + 1) * 0.5;
         
         // Size based on depth and twinkle
-        const size = this.size * scale * (0.7 + twinkleFactor * 0.6);
+        const size = this.size * scale * (0.8 + twinkleFactor * 0.4);
         
         // Brightness based on depth and twinkle
-        const depthBrightness = Math.max(0.3, Math.min(1, (rz + 300) / 600));
-        const brightness = depthBrightness * (0.5 + twinkleFactor * 0.5);
+        const depthBrightness = Math.max(0.4, Math.min(1, (rz + 400) / 700));
+        const brightness = depthBrightness * (0.7 + twinkleFactor * 0.3);
         
         // Color alternation
         const currentColor = colorAlternate > 0.5 ? this.alternateColor : this.baseColor;
@@ -88,43 +93,75 @@ class Particle {
         ctx.save();
         ctx.globalAlpha = brightness;
         
-        // Outer glow
-        const gradient = ctx.createRadialGradient(x2d, y2d, 0, x2d, y2d, size * 3);
-        gradient.addColorStop(0, currentColor);
-        gradient.addColorStop(0.5, currentColor.replace(/[\d.]+\)$/, '0.3)'));
-        gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        
-        ctx.fillStyle = gradient;
-        ctx.beginPath();
-        ctx.arc(x2d, y2d, size * 3, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // Core bright star
-        ctx.fillStyle = 'rgba(255, 255, 255, ' + (brightness * 0.9) + ')';
-        ctx.shadowBlur = 20 * scale * twinkleFactor;
-        ctx.shadowColor = currentColor;
-        ctx.beginPath();
-        ctx.arc(x2d, y2d, size * 0.5, 0, Math.PI * 2);
-        ctx.fill();
+        if (this.type === 'star') {
+            // Draw glittering star shape
+            this.drawStar(x2d, y2d, size, currentColor, twinkleFactor);
+        } else {
+            // Draw crisp dot for accent colors
+            ctx.fillStyle = currentColor;
+            ctx.beginPath();
+            ctx.arc(x2d, y2d, size, 0, Math.PI * 2);
+            ctx.fill();
+        }
         
         ctx.restore();
+    }
+    
+    drawStar(x, y, size, color, twinkle) {
+        const spikes = 4;
+        const outerRadius = size * 1.5;
+        const innerRadius = size * 0.5;
+        
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        
+        for (let i = 0; i < spikes * 2; i++) {
+            const radius = i % 2 === 0 ? outerRadius : innerRadius;
+            const angle = (i * Math.PI) / spikes;
+            const px = x + Math.cos(angle) * radius;
+            const py = y + Math.sin(angle) * radius;
+            
+            if (i === 0) {
+                ctx.moveTo(px, py);
+            } else {
+                ctx.lineTo(px, py);
+            }
+        }
+        
+        ctx.closePath();
+        ctx.fill();
+        
+        // Add bright center for glitter effect
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + (twinkle * 0.8) + ')';
+        ctx.beginPath();
+        ctx.arc(x, y, size * 0.3, 0, Math.PI * 2);
+        ctx.fill();
     }
 }
 
 // Generate tree shape particles
 const particles = [];
-const christmasColors = [
-    'rgba(255, 200, 220, 0.8)',
-    'rgba(200, 255, 240, 0.8)',
-    'rgba(255, 255, 200, 0.8)',
-    'rgba(230, 200, 255, 0.8)',
-    'rgba(200, 240, 255, 0.8)',
-    'rgba(255, 235, 200, 0.8)'
+const goldColors = [
+    'rgba(255, 215, 0, 0.9)',
+    'rgba(255, 223, 100, 0.9)',
+    'rgba(218, 165, 32, 0.9)',
+    'rgba(255, 239, 150, 0.9)'
+];
+const silverColors = [
+    'rgba(192, 192, 192, 0.9)',
+    'rgba(220, 220, 220, 0.9)',
+    'rgba(169, 169, 169, 0.9)',
+    'rgba(211, 211, 211, 0.9)'
+];
+const accentColors = [
+    'rgba(255, 0, 0, 0.95)',
+    'rgba(0, 200, 0, 0.95)',
+    'rgba(255, 255, 0, 0.95)'
 ];
 
 function createTreeParticles() {
-    const numLayers = 30;
-    const particlesPerLayer = 45;
+    const numLayers = 35;
+    const particlesPerLayer = 50;
     
     // Tree with layered branches
     for (let i = 0; i < numLayers; i++) {
@@ -133,7 +170,9 @@ function createTreeParticles() {
         
         // Create wavy, irregular layers like tree branches
         const layerIntensity = Math.sin(i * 0.8) * 0.5 + 0.5; // Some layers fuller than others
-        const numParticles = Math.floor(particlesPerLayer * (0.5 + layerIntensity * 0.5));
+        // Add more particles to bottom layers (higher i values)
+        const bottomBoost = (i / numLayers) * 0.7; // Up to 70% more particles at bottom
+        const numParticles = Math.floor(particlesPerLayer * (0.5 + layerIntensity * 0.5 + bottomBoost));
         
         for (let j = 0; j < numParticles; j++) {
             const angle = (j / numParticles) * Math.PI * 2 + Math.random() * 0.3;
@@ -147,8 +186,19 @@ function createTreeParticles() {
             const x = Math.cos(angle) * r;
             const z = Math.sin(angle) * r;
             
-            const color = christmasColors[Math.floor(Math.random() * christmasColors.length)];
-            particles.push(new Particle(x, y, z, x, y, z, color));
+            // 10% accent color dots, 90% gold/silver stars
+            const isAccent = Math.random() < 0.1;
+            let color, type;
+            if (isAccent) {
+                color = accentColors[Math.floor(Math.random() * accentColors.length)];
+                type = 'dot';
+            } else {
+                // Mix of gold and silver
+                const colorSet = Math.random() < 0.5 ? goldColors : silverColors;
+                color = colorSet[Math.floor(Math.random() * colorSet.length)];
+                type = 'star';
+            }
+            particles.push(new Particle(x, y, z, x, y, z, color, type));
         }
         
         // Add extra particles at branch tips for some layers
@@ -166,8 +216,17 @@ function createTreeParticles() {
                     const z = Math.sin(offsetAngle) * offsetRadius;
                     const yOffset = (Math.random() - 0.5) * 12;
                     
-                    const color = christmasColors[Math.floor(Math.random() * christmasColors.length)];
-                    particles.push(new Particle(x, y + yOffset, z, x, y + yOffset, z, color));
+                    const isAccent = Math.random() < 0.1;
+                    let color, type;
+                    if (isAccent) {
+                        color = accentColors[Math.floor(Math.random() * accentColors.length)];
+                        type = 'dot';
+                    } else {
+                        const colorSet = Math.random() < 0.5 ? goldColors : silverColors;
+                        color = colorSet[Math.floor(Math.random() * colorSet.length)];
+                        type = 'star';
+                    }
+                    particles.push(new Particle(x, y + yOffset, z, x, y + yOffset, z, color, type));
                 }
             }
         }
@@ -183,8 +242,8 @@ function createTreeParticles() {
         const x = Math.cos(angle) * radius;
         const z = Math.sin(angle) * radius;
         
-        const color = 'rgba(255, 245, 200, 0.7)';
-        particles.push(new Particle(x, y, z, x, y, z, color));
+        const color = goldColors[Math.floor(Math.random() * goldColors.length)];
+        particles.push(new Particle(x, y, z, x, y, z, color, 'star'));
     }
     
     // Star on top
@@ -196,12 +255,22 @@ function createTreeParticles() {
         const z = Math.sin(angle) * r;
         const y = -295 - Math.random() * 25;
         
-        const color = 'rgba(255, 255, 230, 0.9)';
-        particles.push(new Particle(x, y, z, x, y, z, color));
+        const color = 'rgba(255, 223, 0, 1)';
+        particles.push(new Particle(x, y, z, x, y, z, color, 'star'));
     }
 }
 
 createTreeParticles();
+
+// Log total particle count and update display
+console.log('Total particles:', particles.length);
+const particleCountEl = document.getElementById('particleCount');
+if (particleCountEl) {
+    particleCountEl.textContent = `Particles: ${particles.length}`;
+}
+
+// Log total particle count
+console.log('Total particles:', particles.length);
 
 // Interaction variables
 let isDragging = false;
