@@ -123,22 +123,53 @@ const christmasColors = [
 ];
 
 function createTreeParticles() {
-    const numLayers = 35;
-    const particlesPerLayer = 35;
+    const numLayers = 30;
+    const particlesPerLayer = 45;
     
-    // Tree cone
+    // Tree with layered branches
     for (let i = 0; i < numLayers; i++) {
-        const y = (i / numLayers) * 400 - 200;
-        const radius = (i / numLayers) * 120;
+        const y = (i / numLayers) * 550 - 275;
+        const baseRadius = (i / numLayers) * 180;
         
-        for (let j = 0; j < particlesPerLayer; j++) {
-            const angle = (j / particlesPerLayer) * Math.PI * 2;
-            const r = Math.random() * radius;
+        // Create wavy, irregular layers like tree branches
+        const layerIntensity = Math.sin(i * 0.8) * 0.5 + 0.5; // Some layers fuller than others
+        const numParticles = Math.floor(particlesPerLayer * (0.5 + layerIntensity * 0.5));
+        
+        for (let j = 0; j < numParticles; j++) {
+            const angle = (j / numParticles) * Math.PI * 2 + Math.random() * 0.3;
+            
+            // Create irregular, organic radius with branches extending outward
+            const branchWave = Math.sin(angle * 3 + i * 0.5) * 0.3; // Creates 3 main branches
+            const noise = Math.random() * 0.4; // Random variation
+            const radiusMultiplier = 0.7 + branchWave + noise;
+            
+            const r = baseRadius * radiusMultiplier;
             const x = Math.cos(angle) * r;
             const z = Math.sin(angle) * r;
             
             const color = christmasColors[Math.floor(Math.random() * christmasColors.length)];
             particles.push(new Particle(x, y, z, x, y, z, color));
+        }
+        
+        // Add extra particles at branch tips for some layers
+        if (i % 3 === 0 && i > 2) {
+            const branchCount = 4;
+            for (let b = 0; b < branchCount; b++) {
+                const branchAngle = (b / branchCount) * Math.PI * 2 + i * 0.3;
+                const branchRadius = baseRadius * (1.1 + Math.random() * 0.3);
+                
+                // Multiple particles per branch tip
+                for (let p = 0; p < 6; p++) {
+                    const offsetAngle = branchAngle + (Math.random() - 0.5) * 0.4;
+                    const offsetRadius = branchRadius + (Math.random() - 0.5) * 20;
+                    const x = Math.cos(offsetAngle) * offsetRadius;
+                    const z = Math.sin(offsetAngle) * offsetRadius;
+                    const yOffset = (Math.random() - 0.5) * 12;
+                    
+                    const color = christmasColors[Math.floor(Math.random() * christmasColors.length)];
+                    particles.push(new Particle(x, y + yOffset, z, x, y + yOffset, z, color));
+                }
+            }
         }
     }
     
@@ -146,9 +177,9 @@ function createTreeParticles() {
     const ribbonParticles = 120;
     for (let i = 0; i < ribbonParticles; i++) {
         const t = i / ribbonParticles;
-        const y = t * 400 - 200;
+        const y = t * 550 - 275;
         const angle = t * Math.PI * 8;
-        const radius = t * 100 + 20;
+        const radius = t * 150 + 25;
         const x = Math.cos(angle) * radius;
         const z = Math.sin(angle) * radius;
         
@@ -157,13 +188,13 @@ function createTreeParticles() {
     }
     
     // Star on top
-    const starParticles = 25;
+    const starParticles = 20;
     for (let i = 0; i < starParticles; i++) {
         const angle = (i / starParticles) * Math.PI * 2;
-        const r = Math.random() * 15;
+        const r = Math.random() * 18;
         const x = Math.cos(angle) * r;
         const z = Math.sin(angle) * r;
-        const y = -220 - Math.random() * 20;
+        const y = -295 - Math.random() * 25;
         
         const color = 'rgba(255, 255, 230, 0.9)';
         particles.push(new Particle(x, y, z, x, y, z, color));
@@ -261,8 +292,7 @@ window.addEventListener('resize', () => {
 
 // Animation loop
 function animate() {
-    ctx.fillStyle = 'rgba(10, 14, 39, 0.3)';
-    ctx.fillRect(0, 0, width, height);
+    ctx.clearRect(0, 0, width, height);
     
     // Smooth transitions
     currentRotation += (targetRotation - currentRotation) * 0.1;
