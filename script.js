@@ -174,15 +174,23 @@ function createTreeParticles() {
         const bottomBoost = (i / numLayers) * 0.7; // Up to 70% more particles at bottom
         const numParticles = Math.floor(particlesPerLayer * (0.5 + layerIntensity * 0.5 + bottomBoost));
         
-        for (let j = 0; j < numParticles; j++) {
-            const angle = (j / numParticles) * Math.PI * 2 + Math.random() * 0.3;
+        // Random layer variations - some layers stick out more
+        const layerPuff = (Math.random() - 0.3) * 0.4; // Some layers extend further
+        const layerDensity = 0.7 + Math.random() * 0.6; // Random density per layer
+        
+        for (let j = 0; j < numParticles * layerDensity; j++) {
+            const angle = (j / numParticles) * Math.PI * 2 + Math.random() * 0.5; // More angle randomness
             
             // Create irregular, organic radius with branches extending outward
-            const branchWave = Math.sin(angle * 3 + i * 0.5) * 0.3; // Creates 3 main branches
-            const noise = Math.random() * 0.4; // Random variation
-            const radiusMultiplier = 0.7 + branchWave + noise;
+            const branchWave = Math.sin(angle * 3 + i * 0.5) * 0.4; // Creates 3 main branches
+            const noise = Math.random() * 0.6; // Increased random variation
+            const radiusMultiplier = 0.6 + branchWave + noise + layerPuff;
             
             const r = baseRadius * radiusMultiplier;
+            
+            // Add vertical randomness to create overlapping leaf layers
+            const yJitter = (Math.random() - 0.5) * 25;
+            
             const x = Math.cos(angle) * r;
             const z = Math.sin(angle) * r;
             
@@ -198,23 +206,23 @@ function createTreeParticles() {
                 color = colorSet[Math.floor(Math.random() * colorSet.length)];
                 type = 'star';
             }
-            particles.push(new Particle(x, y, z, x, y, z, color, type));
+            particles.push(new Particle(x, y + yJitter, z, x, y + yJitter, z, color, type));
         }
         
-        // Add extra particles at branch tips for some layers
-        if (i % 3 === 0 && i > 2) {
-            const branchCount = 4;
-            for (let b = 0; b < branchCount; b++) {
-                const branchAngle = (b / branchCount) * Math.PI * 2 + i * 0.3;
-                const branchRadius = baseRadius * (1.1 + Math.random() * 0.3);
+        // Add extra clusters for irregular, bushy appearance
+        if (Math.random() < 0.6) { // 60% of layers get extra clusters
+            const numClusters = Math.floor(Math.random() * 4) + 2;
+            for (let c = 0; c < numClusters; c++) {
+                const clusterAngle = Math.random() * Math.PI * 2;
+                const clusterRadius = baseRadius * (0.9 + Math.random() * 0.5);
+                const clusterSize = Math.floor(Math.random() * 8) + 3;
                 
-                // Multiple particles per branch tip
-                for (let p = 0; p < 6; p++) {
-                    const offsetAngle = branchAngle + (Math.random() - 0.5) * 0.4;
-                    const offsetRadius = branchRadius + (Math.random() - 0.5) * 20;
+                for (let p = 0; p < clusterSize; p++) {
+                    const offsetAngle = clusterAngle + (Math.random() - 0.5) * 0.6;
+                    const offsetRadius = clusterRadius + (Math.random() - 0.5) * 30;
                     const x = Math.cos(offsetAngle) * offsetRadius;
                     const z = Math.sin(offsetAngle) * offsetRadius;
-                    const yOffset = (Math.random() - 0.5) * 12;
+                    const yOffset = (Math.random() - 0.5) * 20;
                     
                     const isAccent = Math.random() < 0.1;
                     let color, type;
