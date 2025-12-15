@@ -246,6 +246,33 @@ function createTreeParticles() {
         }
     }
     
+    // Floating ribbon drifting around the tree
+    const ribbonParticles = 200;
+    const ribbonWidth = 3; // Number of parallel strands
+    
+    for (let i = 0; i < ribbonParticles; i++) {
+        const t = i / ribbonParticles;
+        const y = t * 500 - 250;
+        const angle = t * Math.PI * 6 + Math.sin(t * Math.PI * 3) * 0.5; // Wavy spiral
+        
+        // Ribbon floats at a moderate distance from the tree (1.25-1.45x the tree radius)
+        const treeRadius = (t) * 180;
+        const ribbonDistance = treeRadius * (1.25 + Math.sin(t * Math.PI * 4) * 0.1) + 25;
+        
+        // Create multiple strands for ribbon thickness
+        for (let w = 0; w < ribbonWidth; w++) {
+            const widthOffset = (w - ribbonWidth / 2) * 8; // Spread strands
+            const widthAngle = widthOffset / ribbonDistance;
+            
+            const x = Math.cos(angle + widthAngle) * ribbonDistance;
+            const z = Math.sin(angle + widthAngle) * ribbonDistance;
+            
+            // Alternate between red and gold for ribbon
+            const color = i % 2 === 0 ? 'rgba(220, 20, 60, 0.9)' : 'rgba(255, 215, 0, 0.9)';
+            particles.push(new Particle(x, y, z, x, y, z, color, 'dot'));
+        }
+    }
+    
     // Star on top
     const starParticles = 20;
     for (let i = 0; i < starParticles; i++) {
@@ -393,14 +420,33 @@ function animate() {
         let targetX, targetY, targetZ;
         
         if (meltFactor > 0) {
-            // Galaxy/melted state
-            const angle = index * 0.1 + currentRotation;
-            const radius = 200 + Math.sin(index * 0.5) * 100;
-            const spiralFactor = index * 0.02;
+            // Enhanced galaxy/melted state
+            const baseAngle = index * 0.08 + currentRotation * 2;
+            const spiralArms = 3; // Number of spiral arms
+            const armIndex = index % spiralArms;
+            const armAngle = (armIndex / spiralArms) * Math.PI * 2;
             
-            targetX = Math.cos(angle + spiralFactor) * radius * meltFactor + particle.originalX * (1 - meltFactor);
-            targetY = Math.sin(spiralFactor) * 100 * meltFactor + particle.originalY * (1 - meltFactor);
-            targetZ = Math.sin(angle + spiralFactor) * radius * meltFactor + particle.originalZ * (1 - meltFactor);
+            // Create multiple spiral arms
+            const spiralTightness = index * 0.015;
+            const angle = baseAngle + armAngle + spiralTightness;
+            
+            // Varying radius for depth and dimension
+            const baseRadius = 150 + (index % 200);
+            const radiusVariation = Math.sin(index * 0.3) * 80;
+            const radius = baseRadius + radiusVariation;
+            
+            // Vertical distribution for 3D galaxy effect
+            const verticalSpread = Math.sin(index * 0.2 + baseAngle * 0.3) * 120;
+            const galaxyThickness = Math.cos(spiralTightness * 2) * 40;
+            
+            // Smooth transition between tree and galaxy
+            const galaxyX = Math.cos(angle) * radius;
+            const galaxyY = verticalSpread + galaxyThickness;
+            const galaxyZ = Math.sin(angle) * radius;
+            
+            targetX = galaxyX * meltFactor + particle.originalX * (1 - meltFactor);
+            targetY = galaxyY * meltFactor + particle.originalY * (1 - meltFactor);
+            targetZ = galaxyZ * meltFactor + particle.originalZ * (1 - meltFactor);
         } else {
             // Tree state
             targetX = particle.originalX;
