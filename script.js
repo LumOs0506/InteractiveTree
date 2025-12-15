@@ -186,7 +186,10 @@ function createTreeParticles() {
             // Create irregular, organic radius with branches extending outward
             const branchWave = Math.sin(angle * 3 + i * 0.5) * 0.4; // Creates 3 main branches
             const noise = Math.random() * 0.6; // Increased random variation
-            const radiusMultiplier = 0.6 + branchWave + noise + layerPuff;
+            
+            // Push more particles to outer edge (70-100% of radius instead of 60-120%)
+            const edgeBias = 0.7 + Math.random() * 0.3; // Concentrate on outer edge
+            const radiusMultiplier = edgeBias + branchWave * 0.3 + layerPuff;
             
             const r = baseRadius * radiusMultiplier;
             
@@ -211,20 +214,21 @@ function createTreeParticles() {
             particles.push(new Particle(x, y + yJitter, z, x, y + yJitter, z, color, type));
         }
         
-        // Add extra clusters for irregular, bushy appearance
-        if (Math.random() < 0.6) { // 60% of layers get extra clusters
-            const numClusters = Math.floor(Math.random() * 4) + 2;
+        // Add extra clusters for irregular, bushy appearance on outer edges
+        if (Math.random() < 0.7) { // 70% of layers get extra clusters
+            const numClusters = Math.floor(Math.random() * 5) + 3;
             for (let c = 0; c < numClusters; c++) {
                 const clusterAngle = Math.random() * Math.PI * 2;
-                const clusterRadius = baseRadius * (0.9 + Math.random() * 0.5);
-                const clusterSize = Math.floor(Math.random() * 8) + 3;
+                // Place clusters at outer edge
+                const clusterRadius = baseRadius * (1.0 + Math.random() * 0.3);
+                const clusterSize = Math.floor(Math.random() * 10) + 4;
                 
                 for (let p = 0; p < clusterSize; p++) {
-                    const offsetAngle = clusterAngle + (Math.random() - 0.5) * 0.6;
-                    const offsetRadius = clusterRadius + (Math.random() - 0.5) * 30;
+                    const offsetAngle = clusterAngle + (Math.random() - 0.5) * 0.5;
+                    const offsetRadius = clusterRadius + (Math.random() - 0.5) * 25;
                     const x = Math.cos(offsetAngle) * offsetRadius;
                     const z = Math.sin(offsetAngle) * offsetRadius;
-                    const yOffset = (Math.random() - 0.5) * 20;
+                    const yOffset = (Math.random() - 0.5) * 18;
                     
                     const isAccent = Math.random() < 0.05;
                     let color, type;
@@ -240,20 +244,6 @@ function createTreeParticles() {
                 }
             }
         }
-    }
-    
-    // Ribbon spiral
-    const ribbonParticles = 120;
-    for (let i = 0; i < ribbonParticles; i++) {
-        const t = i / ribbonParticles;
-        const y = t * 550 - 275;
-        const angle = t * Math.PI * 8;
-        const radius = t * 150 + 25;
-        const x = Math.cos(angle) * radius;
-        const z = Math.sin(angle) * radius;
-        
-        const color = goldColors[Math.floor(Math.random() * goldColors.length)];
-        particles.push(new Particle(x, y, z, x, y, z, color, 'star'));
     }
     
     // Star on top
