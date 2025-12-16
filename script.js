@@ -6,6 +6,7 @@ let height = canvas.height = window.innerHeight;
 
 // Particle system
 let particleDensity = 1.0;
+let brightnessMultiplier = 1.0;
 
 class Particle {
     constructor(x, y, z, originalX, originalY, originalZ, color, type = 'star') {
@@ -87,7 +88,7 @@ class Particle {
         
         // Brightness based on depth and twinkle
         const depthBrightness = Math.max(0.4, Math.min(1, (rz + 400) / 700));
-        const brightness = depthBrightness * (0.7 + twinkleFactor * 0.3);
+        const brightness = depthBrightness * (0.7 + twinkleFactor * 0.3) * brightnessMultiplier;
         
         // Color alternation
         const currentColor = colorAlternate > 0.5 ? this.alternateColor : this.baseColor;
@@ -144,21 +145,21 @@ class Particle {
 // Generate tree shape particles
 const particles = [];
 const goldColors = [
-    'rgba(255, 215, 0, 0.9)',
-    'rgba(255, 223, 100, 0.9)',
-    'rgba(218, 165, 32, 0.9)',
-    'rgba(255, 239, 150, 0.9)'
+    'rgba(255, 230, 50, 1)',
+    'rgba(255, 240, 130, 1)',
+    'rgba(255, 215, 0, 1)',
+    'rgba(255, 250, 180, 1)'
 ];
 const silverColors = [
-    'rgba(192, 192, 192, 0.9)',
-    'rgba(220, 220, 220, 0.9)',
-    'rgba(169, 169, 169, 0.9)',
-    'rgba(211, 211, 211, 0.9)'
+    'rgba(230, 230, 230, 1)',
+    'rgba(245, 245, 245, 1)',
+    'rgba(200, 200, 200, 1)',
+    'rgba(255, 255, 255, 1)'
 ];
 const accentColors = [
-    'rgba(255, 0, 0, 0.95)',
-    'rgba(0, 200, 0, 0.95)',
-    'rgba(255, 255, 0, 0.95)'
+    'rgba(255, 0, 0, 0.6)',
+    'rgba(0, 200, 0, 0.6)',
+    'rgba(255, 255, 0, 0.6)'
 ];
 
 function createTreeParticles() {
@@ -172,8 +173,8 @@ function createTreeParticles() {
         
         // Create wavy, irregular layers like tree branches
         const layerIntensity = Math.sin(i * 0.8) * 0.5 + 0.5; // Some layers fuller than others
-        // Add more particles to bottom layers (higher i values)
-        const bottomBoost = (i / numLayers) * 0.7; // Up to 70% more particles at bottom
+        // Add significantly more particles to bottom layers
+        const bottomBoost = Math.pow(i / numLayers, 1.5) * 1.2; // Exponential increase towards bottom
         const numParticles = Math.floor(particlesPerLayer * (0.5 + layerIntensity * 0.5 + bottomBoost));
         
         // Random layer variations - some layers stick out more
@@ -199,15 +200,15 @@ function createTreeParticles() {
             const x = Math.cos(angle) * r;
             const z = Math.sin(angle) * r;
             
-            // 5% accent color dots, 95% gold/silver stars
+            // 5% accent color dots, 25% gold, 70% silver stars
             const isAccent = Math.random() < 0.05;
             let color, type;
             if (isAccent) {
                 color = accentColors[Math.floor(Math.random() * accentColors.length)];
                 type = 'dot';
             } else {
-                // Mix of gold and silver
-                const colorSet = Math.random() < 0.5 ? goldColors : silverColors;
+                // 70% silver, 25% gold (plus 5% accents = 100%)
+                const colorSet = Math.random() < 0.74 ? silverColors : goldColors;
                 color = colorSet[Math.floor(Math.random() * colorSet.length)];
                 type = 'star';
             }
@@ -236,7 +237,7 @@ function createTreeParticles() {
                         color = accentColors[Math.floor(Math.random() * accentColors.length)];
                         type = 'dot';
                     } else {
-                        const colorSet = Math.random() < 0.5 ? goldColors : silverColors;
+                        const colorSet = Math.random() < 0.74 ? silverColors : goldColors;
                         color = colorSet[Math.floor(Math.random() * colorSet.length)];
                         type = 'star';
                     }
@@ -273,16 +274,57 @@ function createTreeParticles() {
         }
     }
     
-    // Star on top
-    const starParticles = 20;
-    for (let i = 0; i < starParticles; i++) {
-        const angle = (i / starParticles) * Math.PI * 2;
-        const r = Math.random() * 18;
+    // Star on top - create a recognizable 5-pointed star shape (straight up)
+    const starPoints = 5;
+    const starOuterRadius = 35;
+    const starInnerRadius = 15;
+    const starY = -295;
+    const particlesPerPoint = 8;
+    
+    // Create outer points of the star - rotated so one point faces forward (Z-axis)
+    for (let point = 0; point < starPoints; point++) {
+        const pointAngle = (point / starPoints) * Math.PI * 2 + Math.PI / 2; // Rotated 90° to make star upright
+        
+        // Outer point tip
+        for (let i = 0; i < particlesPerPoint; i++) {
+            const t = i / particlesPerPoint;
+            const radius = starOuterRadius * (0.7 + t * 0.3);
+            const angleSpread = (Math.random() - 0.5) * 0.15;
+            
+            const x = Math.cos(pointAngle + angleSpread) * radius;
+            const z = Math.sin(pointAngle + angleSpread) * radius;
+            const y = starY + (Math.random() - 0.5) * 8;
+            
+            const color = 'rgba(255, 255, 100, 1)';
+            particles.push(new Particle(x, y, z, x, y, z, color, 'star'));
+        }
+        
+        // Connect to inner vertices
+        const nextPoint = (point + 1) % starPoints;
+        const innerAngle = (point / starPoints) * Math.PI * 2 + Math.PI / 2 + Math.PI / starPoints;
+        
+        for (let i = 0; i < particlesPerPoint / 2; i++) {
+            const t = i / (particlesPerPoint / 2);
+            const radius = starOuterRadius - t * (starOuterRadius - starInnerRadius);
+            
+            const x = Math.cos(pointAngle + (innerAngle - pointAngle) * t) * radius;
+            const z = Math.sin(pointAngle + (innerAngle - pointAngle) * t) * radius;
+            const y = starY + (Math.random() - 0.5) * 6;
+            
+            const color = 'rgba(255, 245, 150, 1)';
+            particles.push(new Particle(x, y, z, x, y, z, color, 'star'));
+        }
+    }
+    
+    // Add center glow
+    for (let i = 0; i < 15; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const r = Math.random() * 10;
         const x = Math.cos(angle) * r;
         const z = Math.sin(angle) * r;
-        const y = -295 - Math.random() * 25;
+        const y = starY + (Math.random() - 0.5) * 5;
         
-        const color = 'rgba(255, 223, 0, 1)';
+        const color = 'rgba(255, 255, 255, 1)';
         particles.push(new Particle(x, y, z, x, y, z, color, 'star'));
     }
 }
@@ -317,6 +359,17 @@ if (densitySlider && densityValue) {
     });
 }
 
+// Brightness slider
+const brightnessSlider = document.getElementById('brightnessSlider');
+const brightnessValue = document.getElementById('brightnessValue');
+
+if (brightnessSlider && brightnessValue) {
+    brightnessSlider.addEventListener('input', (e) => {
+        brightnessMultiplier = parseFloat(e.target.value);
+        brightnessValue.textContent = Math.round(brightnessMultiplier * 100) + '%';
+    });
+}
+
 // Log total particle count
 console.log('Total particles:', particles.length);
 
@@ -326,8 +379,8 @@ let startX = 0;
 let startY = 0;
 let currentRotation = 0;
 let targetRotation = 0;
-let meltFactor = 0;
-let targetMeltFactor = 0;
+let meltFactor = 1; // Start in galaxy state
+let targetMeltFactor = 1; // Start in galaxy state
 let colorAlternate = 0;
 
 // Mouse/Touch events
